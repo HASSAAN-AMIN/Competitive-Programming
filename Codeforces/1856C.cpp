@@ -66,11 +66,11 @@ bool check( int u , vector<int> &arr , int k){
 
     for (int i = 0; i < n; i++) {
         
-        int cnt = 0 ;
+        ll cnt = 0 ;
 
         int v = u ;  
 
-        for (int j = i; j <=  n ; j++) {
+        for (int j = i; j <  n ; j++) {
             
             if( arr[j] >=  v){
 
@@ -88,7 +88,7 @@ bool check( int u , vector<int> &arr , int k){
         
     }
     return false;
-    
+
 
 }
 

@@ -124,12 +124,13 @@ void solve() {
     sort(all(arr));
 
     vector<ll> pre(n + 1, 0);
-    
+
     for (int i = 0; i < n; i++) {
         pre[i + 1] = pre[i] + arr[i];
     }
 
     ll ans = LINF;
+    
 
     for (int x = 0; x < n; x++) {
 
