@@ -98,7 +98,7 @@ void solve() {
     dp[1] = max( arr[0] , arr[1]);
 
     for (int i = 2; i < n; i++) {
-        dp[i] = max( arr[i] + dp[i-2] ,dp[i-1]) ;
+        dp[i] = max(  dp[i-2] , arr[i] + dp[i-1]) ;
     }
 
     cout << dp[n-1] << '\n';
