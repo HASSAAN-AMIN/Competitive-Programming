@@ -73,24 +73,23 @@ void solve() {
 
         if(ss.empty()){
             ss.push(c);
-        }else{
-
-            if(c == '(' || c == '{' || c== '['){
-                ss.push(c);
-            }else{
-
-                if(c ==')' && ss.top() == '('){
-                    ss.pop();
-                }else if(c =='}' && ss.top() == '{'){
-                    ss.pop();
-                }else if(c ==']' && ss.top() == '['){
-                    ss.pop();
-                }else{
-                    sus = false;
-                }
-
+        }else {
+            if (ss.empty()) {
+                sus = false;
+                break;
             }
-            if(!sus){
+
+            if (c == ')' && ss.top() == '(') {
+                ss.pop();
+            }
+            else if (c == '}' && ss.top() == '{') {
+                ss.pop();
+            }
+            else if (c == ']' && ss.top() == '[') {
+                ss.pop();
+            }
+            else {
+                sus = false;
                 break;
             }
         }
