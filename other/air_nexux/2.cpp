@@ -84,7 +84,7 @@ void solve() {
             }
 
             // else wise match them all 
-            // if matches then just pop else wise not possible and  breakl
+            // if matches then just pop else wise not possible and  break
             if (c == ')' && ss.top() == '(') {
                 ss.pop();
             }
