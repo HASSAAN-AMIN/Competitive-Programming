@@ -77,7 +77,7 @@ void solve() {
             ss.push(c);
         }
         else {
-            // if closing and ending pracket just say no and break
+            // if closing and ending bracket just say no and break
             if (ss.empty()) {
                 sus = false;
                 break;
