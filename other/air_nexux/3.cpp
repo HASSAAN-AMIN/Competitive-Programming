@@ -9,7 +9,12 @@ using namespace std;
 
 using ll = long long;
 
+using pii = pair<int, int>;
 using pll = pair<ll, ll>;
+
+
+#define pb push_back
+
 
 const ll LINF = 4'000'000'000'000'000'000LL; // 4e18
 
@@ -49,6 +54,8 @@ void solve() {
     for (int i = 0; i < m; i++) {
         int u, v, w;
         cin >> u >> v >> w;
+        // u and v are station 
+        // and w is weight
         g[u].pb({v, w});
         g[v].pb({u, w});
     }
@@ -59,12 +66,12 @@ void solve() {
     cin >> s >> d >> k;
 
 
-    // closed
-    vector<char> cl(n + 1, 0);
+    // which of those are closed
+    vector<char> closed(n + 1, 0);
     for (int i = 0; i < k; i++) {
         int x;
         cin >> x;
-        cl[x] = 1;
+        closed[x] = 1;
     }
 
     vector<ll> dis(n + 1, LINF);
@@ -91,7 +98,7 @@ void solve() {
             break;
 
         for (auto [v, w] : g[u]) { //else wise check all neigoorus
-            if (cl[v]) 
+            if (closed[v]) 
                 continue;
             if (chmin(dis[v], du + w)) // choose the minimum one and push that in the queeu
                 pq.push({dis[v], v});
