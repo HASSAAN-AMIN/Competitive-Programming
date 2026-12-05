@@ -72,15 +72,19 @@ void solve() {
     
     for (char c : s) {
 
+        // if starting bracket just push it  nothing else
         if (c == '(' || c == '{' || c == '[') {
             ss.push(c);
         }
         else {
+            // if closing and ending pracket just say no and break
             if (ss.empty()) {
                 sus = false;
                 break;
             }
 
+            // else wise match them all 
+            // if matches then just pop else wise not possible and  breakl
             if (c == ')' && ss.top() == '(') {
                 ss.pop();
             }
