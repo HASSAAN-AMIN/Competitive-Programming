@@ -14,10 +14,10 @@ for x in arr:
     mp[x] += 1
 
 ans = -1
-mx = -1
+mx = 0
 
 for x in mp:
-    if mp[x] > mx:
+    if mp[x] > mx or (mp[x] == mx and x < ans):
         ans = x
         mx = mp[x]
 
