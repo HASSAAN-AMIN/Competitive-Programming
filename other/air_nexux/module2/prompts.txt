@@ -1,0 +1,51 @@
+PROMPT LOG - Air Nexus Code Champs (AI tool: Claude Code)
+
+maintian a txt file for all the rpompts i am dsending you each time
+
+--- Automatic log from here on ---
+
+[2026-12-05 12:40:46]
+<pasted_content id="d1b5">
+MODULE 2
+
+
+
+We have multiple possibilities on what to do and where to do. So we are thinking of making a graph with weigthed edges and nodes with paths shopwcasing multiple timelines and their effects in the end, we can use bruteforce code to check all possibiliteies and how we can get the best outcome with most time utilized and least crisis. The graph node itself will be of venues and wight of each node like how much co=ahos it clears.
+
+we will use different mathematical formulas : like for venues we will have a plus factor of number of seats,  and noisiness will have a huge downfactor and as this steream wil be live broadcasted TV screens matter a lot and the rian thing will also be catered in the formula.
+
+as we broadcast correct news from other channels like email intagram whatsapp the afwah level will reduce and that will laso affect our chaos level
+
+for that we have to first deicide what things we can do for example :
+
+announcing correct news on intsa nd wehatsapp channels etc therse rare yet to be brainstormed.
+
+
+
+At the end we will make a type of simulation that will have different variables we can pl;ay with and a chaos level bar that shows the amount of chaos right now and easy to understand and mobile optimized for the cast to see. We need to use good hci concepts and not AI slop like having cards and pills. Really really simple with a good color scheme and it would be modular so that multiple factors can be changed and it can be used in future cases as well not just this threeday aiur nexus.
+</pasted_content id="d1b5">
+
+ what do you think abou thtis we have this idea cna it work in this competiorn ?
+
+[2026-12-05 12:44:57]
+<pasted_content id="d1b5">
+What about a knowledge graph?
+Idk it suits this
+Rather tjan brute force
+A logical .. something
+</pasted_content id="d1b5">
+
+; if you are saying we are in the worng direction then what else do we have to do man ? plan should be by us and not you directly
+
+[2026-12-05 12:47:10]
+how will we make the knwoledge graph now?
+
+[2026-12-05 12:49:35]
+make nad execel sheet with all this data; no ai just simpl ecolumn names adn values nothign very prerty or colorfull
+
+[2026-12-05 12:49:50]
+alos draw.io script that iu can run to build the graph visual
+
+[2026-12-05 12:54:34]
+can you uplaod to github ofr other team memeber to see as well please?
+
