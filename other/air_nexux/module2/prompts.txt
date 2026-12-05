@@ -49,3 +49,9 @@ alos draw.io script that iu can run to build the graph visual
 [2026-12-05 12:54:34]
 can you uplaod to github ofr other team memeber to see as well please?
 
+[2026-12-05 12:57:19]
+what do you think of this idea adn how shoudl we implement it nwo
+
+[2026-12-05 13:00:51]
+ok I wanna follow yporu recommensdations here: keep the wweigth but not made up they shoudl be backed up; teh final purpose if to giver clear documnetsationa dn step by styep plan to the team so that must be achieved in the enmd ; recooemnd what teh chaos control counts?; ; also the HCI thing we need to do it please help in that too
+
