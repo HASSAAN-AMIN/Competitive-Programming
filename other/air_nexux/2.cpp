@@ -69,11 +69,13 @@ void solve() {
     stack<char> ss;
 
     bool sus = true;
-    for( char c : s){
+    
+    for (char c : s) {
 
-        if(ss.empty()){
+        if (c == '(' || c == '{' || c == '[') {
             ss.push(c);
-        }else {
+        }
+        else {
             if (ss.empty()) {
                 sus = false;
                 break;
