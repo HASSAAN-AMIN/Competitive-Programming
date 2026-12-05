@@ -441,3 +441,15 @@ pish
 [2026-12-05 13:29:33]
 push
 
+[2026-12-05 13:30:23]
+so where will we put the excel file and th peormtps txt adn othe rsupposrtign pictures adn documetns?>
+
+[2026-12-05 13:32:16]
+ok start wokring on the dahsborad that will have full simulation feaytures adn the featrues we discused above /skill-router make sure it is not ai slop at all
+
+[2026-12-05 13:37:12]
+use my github and vercel cred to host it as well
+
+[2026-12-05 13:40:37]
+upadte the rpeor and pish to github nad then add the link in the pdf and add appendix and the prompts as well
+

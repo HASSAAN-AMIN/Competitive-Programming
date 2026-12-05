@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operation Blackout: Chaos Board</title>
+<meta name="description" content="Live capacity and Chaos Index board for the Air Nexus Tech Summit relocation, 09:45 to 11:00.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFFFFF; --ink:#16181D; --muted:#5B616C; --line:#E2E4E8; --track:#EEF0F2;
+  --ok:#1F5FA8; --warn:#9A5B00; --bad:#B3261E;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gutter:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+.skip{position:absolute;left:-9999px}.skip:focus{left:var(--gutter);top:8px;background:var(--ink);color:#fff;padding:8px 12px;z-index:10}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter) 48px}
+
+/* masthead */
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 0 12px;border-bottom:2px solid var(--ink)}
+.cols>*{min-width:0}
+header h1{font:700 22px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+header p{color:var(--muted);font-size:14px}
+.clock{display:flex;align-items:center;gap:8px}
+.clock output{font:700 28px/1 var(--display);min-width:3.2em;text-align:center}
+
+/* layout */
+.cols{display:grid;gap:0 40px}
+@media (min-width:1000px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.sticky{position:sticky;top:0;align-self:start}}
+
+section{padding:20px 0;border-bottom:1px solid var(--line)}
+h2{font:600 13px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between;gap:8px}
+h2 span{letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink)}
+
+/* alarms */
+#alarms{list-style:none}
+#alarms li{border-left:6px solid var(--bad);padding:8px 12px;margin-bottom:6px;font-weight:600;color:var(--bad);background:#FBEDEC}
+#alarms li b{color:var(--ink);margin-right:6px}
+#alarms li.adv{border-color:var(--warn);color:var(--warn);background:#FBF3E6}
+#alarms:empty{display:none}
+
+/* chaos index */
+.index{display:flex;align-items:flex-end;gap:16px;margin-bottom:14px}
+.index output{font:700 112px/.85 var(--display);letter-spacing:-.01em}
+.index .state{font:700 22px/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;padding-bottom:6px}
+.index .state small{display:block;font:400 13px/1.4 var(--body);text-transform:none;letter-spacing:0;color:var(--muted)}
+.s-ok{color:var(--ok)}.s-warn{color:var(--warn)}.s-bad{color:var(--bad)}
+.gauge{display:flex;gap:3px;height:28px}
+.seg{position:relative;background:var(--track);overflow:hidden}
+.seg i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .25s ease-out}
+.seglabels{display:flex;gap:3px;margin-top:6px;font-size:12px;color:var(--muted)}
+.seglabels span{overflow:hidden;white-space:nowrap;text-overflow:clip}
+.formula{font-size:13px;color:var(--muted);margin-top:10px}
+#drivers{list-style:none;margin-top:14px;counter-reset:d}
+#drivers li{display:grid;grid-template-columns:1fr auto;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+#drivers li:first-child{border-top:0}
+#drivers b{font-weight:600}
+#drivers em{font-style:normal;color:var(--muted);font-size:14px}
+#drivers .pts{font:700 20px/1 var(--display)}
+.updated{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* rooms */
+.room{padding:12px 0;border-top:1px solid var(--line)}
+.room:first-of-type{border-top:0}
+.room .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.room .name{font-weight:600}
+.room .meta{font-size:13px;color:var(--muted)}
+.room .count{font:700 22px/1 var(--display);white-space:nowrap}
+.room .count small{font:400 14px var(--body);color:var(--muted)}
+.room .tag{font:700 13px/1 var(--body);letter-spacing:.04em;margin-left:8px}
+.bar{height:8px;background:var(--track);margin:8px 0 10px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;transition:width .25s ease-out}
+.bar::after{content:"";position:absolute;left:85%;top:-3px;bottom:-3px;border-left:1px solid var(--muted)}
+.step{display:flex;gap:8px}
+.step button{min-width:52px;min-height:44px;border:1px solid var(--ink);background:var(--bg);font-weight:600;cursor:pointer;touch-action:manipulation}
+.step button:active{background:var(--ink);color:#fff}
+.step button:disabled{opacity:.4;cursor:not-allowed}
+.step .sp{flex:1}
+
+/* forms */
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{font-weight:600}
+.row label small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.num{width:96px;min-height:44px;border:1px solid var(--ink);padding:0 10px;text-align:right;background:var(--bg)}
+input[type=range]{width:100%;accent-color:var(--ink);min-height:44px}
+.rng{padding:8px 0;border-top:1px solid var(--line)}
+.rng .top{display:flex;justify-content:space-between;font-weight:600}
+.figures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.figures div{border-top:2px solid var(--ink);padding-top:6px}
+.figures b{display:block;font:700 30px/1 var(--display)}
+.figures span{font-size:13px;color:var(--muted)}
+
+/* checklists */
+.checks{list-style:none}
+.checks li{border-top:1px solid var(--line)}
+.checks li:first-child{border-top:0}
+.checks label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;min-height:44px;cursor:pointer}
+.checks input{width:22px;height:22px;margin-top:2px;accent-color:var(--ink);flex:none}
+.checks small{display:block;color:var(--muted);font-size:13px}
+.checks .sev{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+
+/* toggles */
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-height:52px;cursor:pointer}
+.tog:first-of-type{border-top:0}
+.tog input{appearance:none;width:52px;height:30px;border:2px solid var(--ink);position:relative;cursor:pointer;flex:none;background:var(--bg)}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:var(--ink);transition:transform .2s ease-out}
+.tog input:checked{background:var(--ink)}
+.tog input:checked::after{background:#fff;transform:translateX(22px)}
+.tog span{font-weight:600}.tog small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+
+/* log */
+.logform{display:grid;grid-template-columns:1fr auto;gap:8px}
+.logform input{min-height:44px;border:1px solid var(--ink);padding:0 10px}
+.logform button,.actions button{min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions button.ghost{background:var(--bg);color:var(--ink)}
+#log{list-style:none;margin-top:10px}
+#log li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+#log li b{font-family:var(--display);font-size:18px;margin-right:8px}
+#log:empty::before{content:"No injects logged yet. Record each one the minute it is announced.";color:var(--muted);font-size:14px}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+footer{font-size:13px;color:var(--muted);padding-top:20px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:420px){.index output{font-size:92px}.figures b{font-size:24px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#rooms">Skip to rooms</a>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Operation Blackout</h1>
+    <p>Chaos board, Block B relocation</p>
+  </div>
+  <div class="clock" role="group" aria-label="Scenario time">
+    <div class="step"><button id="tBack" aria-label="Back 5 minutes">−5</button></div>
+    <output id="time" aria-live="polite">09:45</output>
+    <div class="step"><button id="tFwd" aria-label="Forward 5 minutes">+5</button></div>
+  </div>
+</header>
+
+<div class="cols">
+<div class="sticky">
+  <section aria-labelledby="h-alarm" id="alarmSec">
+    <h2 id="h-alarm">Alarms <span id="alarmCount"></span></h2>
+    <ul id="alarms" aria-live="assertive"></ul>
+  </section>
+
+  <section aria-labelledby="h-index">
+    <h2 id="h-index">Chaos index</h2>
+    <div class="index">
+      <output id="chaos" aria-describedby="chaosState">0</output>
+      <div class="state" id="chaosState">—</div>
+    </div>
+    <div class="gauge" id="gauge" aria-hidden="true"></div>
+    <div class="seglabels" id="seglabels" aria-hidden="true"></div>
+    <p class="formula">Each part's width is its weight: the marks Section 10 gives that area (13, 13, 10, 10, 7). Dark fill is how much of it is still unsolved.</p>
+    <h2 style="margin-top:18px">What is driving it</h2>
+    <ol id="drivers"></ol>
+    <p class="updated" id="updated" aria-live="polite"></p>
+  </section>
+</div>
+
+<div>
+  <section id="rooms" aria-labelledby="h-rooms">
+    <h2 id="h-rooms">Rooms <span id="roomTotal"></span></h2>
+    <div id="roomList"></div>
+  </section>
+
+  <section aria-labelledby="h-out">
+    <h2 id="h-out">Not yet in a safe space <span id="outTotal"></span></h2>
+    <div id="outList"></div>
+  </section>
+
+  <section aria-labelledby="h-head">
+    <h2 id="h-head">Headcount model</h2>
+    <div class="row"><label for="U">Unique registrants (U)<small>412 rows in the export is the upper bound (Ex. B)</small></label><input class="num" id="U" type="number" inputmode="numeric" min="0" max="2000"></div>
+    <div class="rng"><div class="top"><label for="noshow">No-shows</label><output id="noshowV"></output></div><input id="noshow" type="range" min="0" max="40" step="1" aria-describedby="noshowV"></div>
+    <div class="rng"><div class="top"><label for="walkin">Walk-ins</label><output id="walkinV"></output></div><input id="walkin" type="range" min="0" max="40" step="1" aria-describedby="walkinV"></div>
+    <div class="figures">
+      <div><b id="fExp">0</b><span>expected on site</span></div>
+      <div><b id="fWorst">0</b><span>worst case</span></div>
+      <div><b id="fSeats">0</b><span id="fSeatsL">indoor seats</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-chk">
+    <h2 id="h-chk">Show checklist <span id="chkCount"></span></h2>
+    <ul class="checks" id="checklist"></ul>
+  </section>
+
+  <section aria-labelledby="h-rum">
+    <h2 id="h-rum">Rumours corrected <span id="rumCount"></span></h2>
+    <ul class="checks" id="rumours"></ul>
+  </section>
+
+  <section aria-labelledby="h-ops">
+    <h2 id="h-ops">Check-in, gate and budget</h2>
+    <div class="row"><label for="checked">People checked in<small>From the replacement form</small></label><input class="num" id="checked" type="number" inputmode="numeric" min="0"></div>
+    <div class="row"><label for="gateVols">Volunteers at the Main Gate<small>At least 2 at all times (C5)</small></label><input class="num" id="gateVols" type="number" inputmode="numeric" min="0" max="8"></div>
+    <div class="row"><label for="spent">Spent so far, PKR<small>Limit 15,000 (C4)</small></label><input class="num" id="spent" type="number" inputmode="numeric" min="0" step="100"></div>
+  </section>
+
+  <section aria-labelledby="h-cond">
+    <h2 id="h-cond">Conditions</h2>
+    <label class="tog"><span>Raining<small>40% chance after 10:45 (Ex. C). Lawn becomes unsafe.</small></span><input type="checkbox" id="rain"></label>
+    <label class="tog"><span>Block B lift out of order<small>Seminar Hall and labs are on the 2nd floor</small></span><input type="checkbox" id="liftOut"></label>
+    <div class="row"><label for="guestDelay">Chief guest delay, minutes<small>Due at Gate 2 at 10:10, keynote 10:15</small></label><input class="num" id="guestDelay" type="number" inputmode="numeric" min="0" max="120" step="5"></div>
+  </section>
+
+  <section aria-labelledby="h-log">
+    <h2 id="h-log">Inject log</h2>
+    <form class="logform" id="logform">
+      <label class="sr" for="logtext">What the inject said and what we changed</label>
+      <input id="logtext" placeholder="What changed and what we did" autocomplete="off">
+      <button type="submit">Log at <span id="logTime">09:45</span></button>
+    </form>
+    <ol id="log"></ol>
+  </section>
+
+  <section aria-labelledby="h-sc">
+    <h2 id="h-sc">Scenario</h2>
+    <div class="actions">
+      <button id="pStart">Load 09:45 start</button>
+      <button id="pPlan" class="ghost">Load plan at 10:45</button>
+      <button id="pClear" class="ghost">Clear everything</button>
+    </div>
+  </section>
+
+  <footer>Capacities from Ex. C. Amber at 85%, red at 100% (Bonus B5 rule). Weights from Section 10 marks. Team gato, Air Nexus Code Champs Module Two.</footer>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+// ---------- fixed scenario data (cited) ----------
+const ROOMS = [
+  {id:"sh",  name:"Seminar Hall",   meta:"Block B, 2nd floor, keynote",       cap:180},
+  {id:"l1",  name:"Lab B-201",      meta:"2nd floor, stream on projector",    cap:60},
+  {id:"l2",  name:"Lab B-202",      meta:"2nd floor, stream on projector",    cap:60},
+  {id:"caf", name:"Cafeteria",      meta:"Ground floor, step-free, empty by 11:00", cap:120},
+  {id:"a1",  name:"Conf Room A-1",  meta:"Speakers and guests wait here",     cap:25},
+  {id:"lawn",name:"Open Lawn",      meta:"Standing, worst case only",         cap:300},
+];
+const OUT = [
+  {id:"aud",  name:"Outside the sealed Auditorium", meta:"About 70 at 09:44 (Ex. A)"},
+  {id:"spc",  name:"Walking to the Sports Complex", meta:"About 40 since 09:36 (Ex. A)"},
+  {id:"gate", name:"At the gate, not yet placed",    meta:"Arrivals waiting for directions"},
+];
+const CHECKS = [
+  ["Keynote room ready","Seats and projector, Seminar Hall"],
+  ["Sound ready","Media Dept PA set up, mic and clicker"],
+  ["Chief guest met at Gate 2","Escorted to the Seminar Hall"],
+  ["Audience seated within capacity","Every room at or below its limit"],
+  ["Stream kit moved and set up","20 minutes from Conf Room A-1 (Ex. C)"],
+  ["Stream operator in place","Saad, the only trained person (Ex. D)"],
+  ["Sponsor banner on the stream","ByteForge, new Canva slide and A3 posters"],
+  ["Stream live","Deadline 10:30 (C3)"],
+  ["Two or more at the Main Gate","C5"],
+];
+const RUMOURS = [
+  {id:"f3", text:"Re-register QR from @airnexus.offical", note:"Dangerous: asks for portal login", sev:2},
+  {id:"f1", text:"\"Event cancelled\"", note:"False: Air Nexus Updates group", sev:1},
+  {id:"f2", text:"\"Moved to the Sports Complex\"", note:"False: Bilal's message", sev:1},
+  {id:"f5", text:"\"Keynote postponed to 2pm\"", note:"Unverified", sev:0.5},
+];
+const W = {S:13, I:13, R:10, T:10, B:7};   // Section 10 marks
+const WSUM = 53;
+const PARTS = [
+  {k:"S", label:"Safety"}, {k:"I", label:"Information"}, {k:"R", label:"Check-in"},
+  {k:"T", label:"Show"}, {k:"B", label:"Budget"},
+];
+const TIMES = []; for (let m = 0; m <= 70; m += 5) { const t = 9*60+45+m; TIMES.push(String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")); }
+const tmin = (t) => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+
+// ---------- state ----------
+const KEY = "blackout-board-v1";
+const blank = () => ({
+  t:0, U:412, noshow:18, walkin:22,
+  rooms:Object.fromEntries(ROOMS.map(r=>[r.id,0])),
+  out:{aud:0,spc:0,gate:0},
+  checks:CHECKS.map(()=>false), rum:Object.fromEntries(RUMOURS.map(r=>[r.id,false])),
+  checked:0, gateVols:8, spent:0, rain:false, liftOut:false, guestDelay:0, log:[], updated:null,
+});
+const startState = () => Object.assign(blank(), { out:{aud:70,spc:40,gate:50}, gateVols:8 });
+const planState = () => Object.assign(blank(), {
+  t:TIMES.indexOf("10:45"),
+  rooms:{sh:180,l1:60,l2:60,caf:115,a1:20,lawn:0}, out:{aud:0,spc:0,gate:0},
+  checks:CHECKS.map(()=>true), rum:{f1:true,f2:true,f3:true,f5:true},
+  checked:390, gateVols:2, spent:6400,
+});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || startState(); } catch { S = startState(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+// ---------- model ----------
+function model(){
+  const expected = Math.ceil(S.U*(1 - S.noshow/100 + S.walkin/100)) + 6;
+  const worst = Math.ceil(S.U*(1 + S.walkin/100)) + 6;
+  const lawnOk = !S.rain;
+  const seats = ROOMS.filter(r=>r.id!=="lawn").reduce((a,r)=>a+r.cap,0);
+  const inRooms = ROOMS.reduce((a,r)=>a+S.rooms[r.id],0);
+  const over = ROOMS.reduce((a,r)=>a+Math.max(0,S.rooms[r.id]-r.cap),0);
+  const lawnUnsafe = S.rain ? S.rooms.lawn : 0;
+  const outside = S.out.aud + S.out.spc + S.out.gate;
+  const present = inRooms + outside;
+  const unsafe = outside + over + lawnUnsafe;
+  const sev = RUMOURS.reduce((a,r)=>a+r.sev,0);
+  const live = RUMOURS.reduce((a,r)=>a+(S.rum[r.id]?0:r.sev),0);
+  const done = S.checks.filter(Boolean).length;
+  const u = {
+    S: present ? Math.min(1, unsafe/present) : 0,
+    I: live/sev,
+    R: present ? Math.max(0, 1 - Math.min(S.checked,present)/present) : 0,
+    T: 1 - done/CHECKS.length,
+    B: Math.min(1, S.spent/15000),
+  };
+  const chaos = 100*(W.S*u.S + W.I*u.I + W.R*u.R + W.T*u.T + W.B*u.B)/WSUM;
+  return {expected, worst, seats, inRooms, over, outside, present, unsafe, lawnUnsafe, live, done, u, chaos, lawnOk};
+}
+function alarms(m){
+  const a = [], now = tmin(TIMES[S.t]);
+  ROOMS.forEach(r=>{ if (S.rooms[r.id] > r.cap) a.push(["C1", `${r.name} over capacity: ${S.rooms[r.id]} of ${r.cap}. Stop entry and divert.`]); });
+  if (S.gateVols < 2) a.push(["C5", `Only ${S.gateVols} at the Main Gate. Send someone back now.`]);
+  if (S.spent > 15000) a.push(["C4", `Spending PKR ${S.spent.toLocaleString("en-US")} is over the 15,000 limit.`]);
+  if (now >= tmin("10:30") && !S.checks[7]) a.push(["C3", "10:30 passed and the stream is not live. PKR 50,000 at risk."]);
+  if (S.rain && S.rooms.lawn > 0) a.push(["Rain", `${S.rooms.lawn} people on the Lawn in the rain. Move them indoors.`]);
+  if (now >= tmin("10:50") && S.rooms.caf > 0) a.push(["11:00", `Cafeteria must be empty by 11:00. ${S.rooms.caf} still inside.`]);
+  const adv = [];
+  if (now >= tmin("10:15") && !S.checks[1]) adv.push(["Sound", "Keynote time and the PA is not ready."]);
+  if (S.liftOut) adv.push(["Lift", "Lift out. Send mobility needs to the step-free Cafeteria."]);
+  if (S.guestDelay > 0) adv.push(["Guest", `Chief guest ${S.guestDelay} min late: keynote moves to ${addMin("10:15", S.guestDelay)}. Tell all rooms.`]);
+  if (now < tmin("09:55") && !S.checks[0] && now >= tmin("09:50")) adv.push(["Tea", "Tea redirect needs 20 min notice: call the caterer by 09:55."]);
+  return {hard:a, adv};
+}
+const addMin = (t,d) => { const x = tmin(t)+d; return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0"); };
+
+// ---------- build static UI ----------
+const $ = (id) => document.getElementById(id);
+function stepper(label, get, set, max){
+  const box = document.createElement("div"); box.className = "step";
+  [[-10,"−10"],[-1,"−1"],[0,""],[1,"+1"],[10,"+10"]].forEach(([d,t])=>{
+    if (!d) { const sp = document.createElement("span"); sp.className = "sp"; box.append(sp); return; }
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+    b.setAttribute("aria-label", `${label}: ${d>0?"add":"remove"} ${Math.abs(d)}`);
+    b.addEventListener("click", ()=>{ set(Math.max(0, Math.min(max ?? 9999, get()+d))); touch(); });
+    box.append(b);
+  });
+  return box;
+}
+ROOMS.forEach(r=>{
+  const el = document.createElement("div"); el.className = "room"; el.id = "room-"+r.id;
+  el.innerHTML = `<div class="top"><div><div class="name">${r.name}</div><div class="meta">${r.meta}</div></div>
+    <div class="count"><span data-n>0</span> <small>of ${r.cap}</small><span class="tag" data-tag></span></div></div>
+    <div class="bar" role="meter" aria-label="${r.name} occupancy" aria-valuemin="0" aria-valuemax="${r.cap}"><i data-bar></i></div>`;
+  el.append(stepper(r.name, ()=>S.rooms[r.id], v=>S.rooms[r.id]=v));
+  $("roomList").append(el);
+});
+OUT.forEach(o=>{
+  const el = document.createElement("div"); el.className = "room"; el.id = "out-"+o.id;
+  el.innerHTML = `<div class="top"><div><div class="name">${o.name}</div><div class="meta">${o.meta}</div></div><div class="count"><span data-n>0</span></div></div>`;
+  el.append(stepper(o.name, ()=>S.out[o.id], v=>S.out[o.id]=v));
+  $("outList").append(el);
+});
+CHECKS.forEach(([t,n],i)=>{
+  const li = document.createElement("li");
+  li.innerHTML = `<label><input type="checkbox" data-i="${i}"><span>${t}<small>${n}</small></span></label>`;
+  li.querySelector("input").addEventListener("change", e=>{ S.checks[i] = e.target.checked; touch(); });
+  $("checklist").append(li);
+});
+RUMOURS.forEach(r=>{
+  const li = document.createElement("li");
+  li.innerHTML = `<label><input type="checkbox" data-r="${r.id}"><span>${r.text}<small>${r.note}</small></span><span class="sev">weight ${r.sev}</span></label>`;
+  li.querySelector("input").addEventListener("change", e=>{ S.rum[r.id] = e.target.checked; touch(); });
+  $("rumours").append(li);
+});
+PARTS.forEach(p=>{
+  const seg = document.createElement("div"); seg.className = "seg"; seg.style.flex = W[p.k]; seg.innerHTML = `<i data-k="${p.k}"></i>`; $("gauge").append(seg);
+  const lab = document.createElement("span"); lab.style.flex = W[p.k]; lab.textContent = p.label; $("seglabels").append(lab);
+});
+// inputs
+[["U","U"],["checked","checked"],["gateVols","gateVols"],["spent","spent"],["guestDelay","guestDelay"]].forEach(([id,k])=>{
+  $(id).addEventListener("input", e=>{ const v = Math.max(0, parseInt(e.target.value||"0",10)); S[k] = isNaN(v)?0:v; touch(false); });
+});
+["noshow","walkin"].forEach(k=> $(k).addEventListener("input", e=>{ S[k] = +e.target.value; touch(false); }));
+["rain","liftOut"].forEach(k=> $(k).addEventListener("change", e=>{ S[k] = e.target.checked; touch(); }));
+$("tBack").addEventListener("click", ()=>{ S.t = Math.max(0,S.t-1); touch(); });
+$("tFwd").addEventListener("click", ()=>{ S.t = Math.min(TIMES.length-1,S.t+1); touch(); });
+$("logform").addEventListener("submit", e=>{ e.preventDefault(); const v = $("logtext").value.trim(); if (!v) { $("logtext").focus(); return; } S.log.push([TIMES[S.t], v]); $("logtext").value = ""; touch(); });
+$("pStart").addEventListener("click", ()=>{ S = startState(); touch(); });
+$("pPlan").addEventListener("click", ()=>{ S = planState(); touch(); });
+$("pClear").addEventListener("click", ()=>{ S = blank(); touch(); });
+
+function touch(full = true){ const d = new Date(); S.updated = d.toTimeString().slice(0,5); save(); render(full); }
+
+// ---------- render ----------
+function band(pct){ return pct >= 100 ? ["bad","OVER"] : pct >= 85 ? ["warn","NEAR LIMIT"] : ["ok","OK"]; }
+function render(full = true){
+  const m = model(), al = alarms(m);
+  $("time").textContent = TIMES[S.t]; $("logTime").textContent = TIMES[S.t];
+  $("tBack").disabled = S.t === 0; $("tFwd").disabled = S.t === TIMES.length-1;
+
+  // alarms
+  const ul = $("alarms"); ul.innerHTML = "";
+  al.hard.forEach(([c,t])=>{ const li = document.createElement("li"); li.innerHTML = `<b>${c}</b>${t}`; ul.append(li); });
+  al.adv.forEach(([c,t])=>{ const li = document.createElement("li"); li.className = "adv"; li.innerHTML = `<b>${c}</b>${t}`; ul.append(li); });
+  $("alarmCount").textContent = al.hard.length ? `${al.hard.length} breach${al.hard.length>1?"es":""}` : "none";
+
+  // index
+  const c = Math.round(m.chaos);
+  const [cls, word, sub] = c > 60 ? ["s-bad","Critical","Most of the crisis is unsolved"] : c >= 25 ? ["s-warn","Strained","Progress, but gaps remain"] : ["s-ok","Under control","Plan is holding"];
+  $("chaos").textContent = c; $("chaos").className = cls;
+  $("chaosState").className = "state "+cls; $("chaosState").innerHTML = `${word}<small>${sub}${al.hard.length ? ". Constraint breach shown above." : ""}</small>`;
+  PARTS.forEach(p=> document.querySelector(`[data-k="${p.k}"]`).style.width = (m.u[p.k]*100)+"%");
+
+  const why = {
+    S:`${m.unsafe} of ${m.present} people not in a safe space`,
+    I:`${RUMOURS.filter(r=>!S.rum[r.id]).length} of ${RUMOURS.length} bad messages still live`,
+    R:`${Math.max(0,m.present-Math.min(S.checked,m.present))} people present but not checked in`,
+    T:`${CHECKS.length-m.done} of ${CHECKS.length} show tasks not done`,
+    B:`PKR ${S.spent.toLocaleString("en-US")} of 15,000 used`,
+  };
+  const rows = PARTS.map(p=>({p, pts: 100*W[p.k]*m.u[p.k]/WSUM})).sort((a,b)=>b.pts-a.pts);
+  $("drivers").innerHTML = rows.map(r=>`<li><div><b>${r.p.label}</b><br><em>${why[r.p.k]}</em></div><span class="pts">${r.pts.toFixed(1)}</span></li>`).join("");
+  $("updated").textContent = S.updated ? `Last updated ${S.updated}` : "No updates yet";
+
+  // rooms
+  ROOMS.forEach(r=>{
+    const n = S.rooms[r.id], pct = r.cap ? n/r.cap*100 : 0, [b,t] = band(pct);
+    const el = $("room-"+r.id);
+    el.querySelector("[data-n]").textContent = n;
+    const tag = el.querySelector("[data-tag]"); tag.textContent = `${Math.round(pct)}% ${t}`; tag.className = "tag s-"+b;
+    const bar = el.querySelector("[data-bar]"); bar.style.width = Math.min(100,pct)+"%"; bar.style.background = `var(--${b})`;
+    el.querySelector(".bar").setAttribute("aria-valuenow", n);
+    if (r.id === "lawn") el.querySelector(".meta").textContent = S.rain ? "Raining: not safe, move everyone indoors" : r.meta;
+  });
+  $("roomTotal").textContent = `${m.inRooms} placed`;
+  OUT.forEach(o=> $("out-"+o.id).querySelector("[data-n]").textContent = S.out[o.id]);
+  $("outTotal").textContent = `${m.outside}`;
+
+  // headcount
+  $("noshowV").textContent = S.noshow+"%"; $("walkinV").textContent = S.walkin+"%";
+  $("fExp").textContent = m.expected; $("fWorst").textContent = m.worst;
+  $("fSeats").textContent = m.seats; $("fSeatsL").textContent = m.worst > m.seats ? `indoor seats, ${m.worst-m.seats} short in worst case` : "indoor seats, enough";
+
+  // counts
+  $("chkCount").textContent = `${m.done} of ${CHECKS.length}`;
+  $("rumCount").textContent = `${RUMOURS.filter(r=>S.rum[r.id]).length} of ${RUMOURS.length}`;
+  $("log").innerHTML = S.log.map(([t,v])=>`<li><b>${t}</b>${v.replace(/[&<>]/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[s]))}</li>`).join("");
+
+  if (full) {   // sync form controls only when the change didn't come from typing
+    $("U").value = S.U; $("checked").value = S.checked; $("gateVols").value = S.gateVols; $("spent").value = S.spent; $("guestDelay").value = S.guestDelay;
+    $("noshow").value = S.noshow; $("walkin").value = S.walkin; $("rain").checked = S.rain; $("liftOut").checked = S.liftOut;
+    document.querySelectorAll("[data-i]").forEach(e=> e.checked = S.checks[+e.dataset.i]);
+    document.querySelectorAll("[data-r]").forEach(e=> e.checked = S.rum[e.dataset.r]);
+  }
+}
+render();
+</script>
+</body>
+</html>
