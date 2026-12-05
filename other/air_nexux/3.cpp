@@ -3,13 +3,6 @@
     In the name of Allah, the Most Gracious, the Most Merciful.
 */
 
-// #include <iostream>
-// #include <vector>
-// #include <algorithm>
-// #include <utility>
-// #include <random>
-// #include <chrono>
-
 #include <bits/stdc++.h>
 
 using namespace std;
@@ -61,23 +54,64 @@ bool chmax(T &a, T b) {
 }
 
 void solve() {
-    int n;
-    cin >> n;
 
-    int m ;
-    cin >> m;
-    
+    int n, m;
+    cin >> n >> m;
+
+
+    // adjancey list for graph input
+    vector<vector<pii>> g(n + 1);
+
 
     for (int i = 0; i < m; i++) {
-        int u , v , w ;
-        cin >>u >> v >> w ; 
+        int u, v, w;
+        cin >> u >> v >> w;
+        g[u].pb({v, w});
+        g[v].pb({u, w});
     }
-    int s , d, k;
-    cin >> s>> d>> k ;
 
 
-    
-    
+    // start  destination and blocke
+    int s, d, k;
+    cin >> s >> d >> k;
+
+
+    // closed
+    vector<char> cl(n + 1, 0);
+    for (int i = 0; i < k; i++) {
+        int x;
+        cin >> x;
+        cl[x] = 1;
+    }
+
+    vector<ll> dis(n + 1, LINF);
+
+    // for dijsktra
+    priority_queue<pll, vector<pll>, greater<pll>> pq;
+
+    dis[s] = 0;
+
+    // start edge push
+    pq.push({0, s});
+
+    while (!pq.empty()) {  // un
+        auto [du, u] = pq.top();
+        pq.pop();
+
+        if (du > dis[u]) 
+            continue;
+        if (u == d)   
+            break;
+
+        for (auto [v, w] : g[u]) {
+            if (cl[v]) 
+                continue;
+            if (chmin(dis[v], du + w))
+                pq.push({dis[v], v});
+        }
+    }
+
+    cout << (dis[d] == LINF ? -1 : dis[d]) << '\n';
 }
 
 int main() {
@@ -98,8 +132,8 @@ int main() {
 #ifdef LOCAL
     auto end = chrono::steady_clock::now();
     cerr << "Time: "
-         << chrono::duration<double, milli>(end - start).count()
-         << " ms\n";
+            << chrono::duration<double, milli>(end - start).count()
+            << " ms\n";
 #endif
 
     return 0;
