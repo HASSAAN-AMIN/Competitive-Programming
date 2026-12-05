@@ -55,3 +55,389 @@ what do you think of this idea adn how shoudl we implement it nwo
 [2026-12-05 13:00:51]
 ok I wanna follow yporu recommensdations here: keep the wweigth but not made up they shoudl be backed up; teh final purpose if to giver clear documnetsationa dn step by styep plan to the team so that must be achieved in the enmd ; recooemnd what teh chaos control counts?; ; also the HCI thing we need to do it please help in that too
 
+[2026-12-05 13:04:56]
+stopr with the team plan man , 1 horu has already passed no team plan for nwo ; write the HCI principle documents that we are giont to be using
+
+[2026-12-05 13:06:56]
+ok what is the final plan we are going with now?
+
+[2026-12-05 13:10:03]
+<pasted_content id="d1b5">
+# Operation Blackout: Final Technical Approach
+
+**Approach:** a temporal evidence graph plus a constraint solver: an LLM-assisted, neuro-symbolic decision loop
+**Event:** Air Nexus Code Champs, Module Two (60 min build + Crisis Board)
+**Status:** decided. This file is the method. The plan itself is written during the round.
+
+---
+
+## 0. Verdict in five lines
+
+1. **A knowledge graph on its own is not the best choice. Keep it, but as one layer.** A KG *stores* facts and shows the traps. It does not *decide* anything: who stands where at 10:05, or which rooms take how many people.
+2. **The modern stack is neuro-symbolic.** The LLM reads and drafts. A **temporal** knowledge graph holds the cited facts, each with a time window. A **constraint solver (OR-Tools CP-SAT)** makes the allocation and the volunteer matrix, and proves they obey C1, C3 and C5. A **Monte Carlo** run turns headcount into a probability instead of a guess.
+3. **Injects become graph updates.** Each inject adds new facts, closes old ones with a timestamp, and re-runs the solver with past decisions frozen. The plan diff *is* the Section J entry. Injects are worth 15 marks and are the **first tie-breaker**.
+4. **Brute force is impossible here.** 8 volunteers × 15 five-minute blocks × ~9 locations ≈ **10^115** combinations. A solver handles this in seconds.
+5. **"Machine learning" is the wrong label, and we should say so.** Nothing gets trained: there is no data and only 60 minutes. The current research direction is LLM + formal solver (Hao et al. 2024; CP-Bench 2025), and that is what we build.
+
+---
+
+## 1. What the brief rewards (and what that forces on the design)
+
+Read from the brief. These rules shape the tech, not the other way round.
+
+| Rule in the brief | Consequence for our approach |
+| --- | --- |
+| Tools must be **built during the 60 min**; pre-built tools score **zero**; judges may check commit history | No code is written in advance. Prepare the *method* and practise it. `git init` at minute 0. |
+| Bonus unlocks only if the **base score is 50 or more** | The graph and solver must feed the **base** sections (B, D, H, J), not just bonus toys. |
+| Hard constraints C1–C9 carry **fixed penalties** (−5 per overfull space, −2 per C5 breach, up to −10) | Hard constraints are **constraints**, never weights in a score. (This is the main flaw in the weighted-node idea.) |
+| Injects: 15 marks + **first tie-breaker**; "noted" scores nothing | The inject loop (add facts → re-solve → diff) is the centrepiece. |
+| "A generic template with the names swapped earns half at most" | Modular is fine, but every config value must come from Ex. A–G with a citation. |
+| Every assumption labelled `[ASSUMPTION]`, every figure cited `(Ex. X)` | Every graph edge carries an exhibit citation. The citations print into the PDF. |
+| Crisis Board: any member, 3 min, 60 s demo | Each layer must be explainable in one sentence by everyone (see §9). |
+
+---
+
+## 2. Is there something better than a knowledge graph? (the research)
+
+We checked every candidate against this exact problem: about 60 facts, 7 tables, 9 hard constraints, 3 live injects and 60 minutes.
+
+| Candidate | What it is | Fit for Operation Blackout | Verdict |
+| --- | --- | --- | --- |
+| **Brute force over timelines** (original idea) | Enumerate every plan, pick the best | 10^115 states. Cannot finish. No way to state hard limits. | **Drop** |
+| **Weighted node graph** (seats +, noise −, TV +, rain −) | Score venues with a formula | Mixes hard fire limits with soft preferences, so a "high-score" plan can still break C1 and lose 5 marks | **Keep the weights as soft objective terms only** |
+| **Static knowledge graph** | Entities + cited relations | Good for trap-finding: the traps "sit between the tables". Has no notion of time, so it misses *Hira until 11:30*, *Zain leaves 10:30* and *rain after 10:45*. | **Base layer, upgraded to temporal** |
+| **Temporal KG** (Zep/Graphiti bi-temporal model, 2025) | Every edge has `valid_from`/`valid_to`; new facts *invalidate* old ones instead of deleting them | Most of this brief's traps are about time. Injects map one-to-one onto edge invalidation, and history is kept for Section J. | **Adopt the idea** (not the library; see §8) |
+| **GraphRAG** (Microsoft, 2024) | LLM-built graph + community summaries for retrieval | Built for large corpora with "global" questions. Ours is ~60 facts, which fit straight into a prompt. Indexing cost buys nothing. | **Drop the pipeline, keep the principle** (answers only from graph facts) |
+| **LLM + CP-SAT solver** (CP-Bench 2025; neuro-symbolic optimisation surveys) | LLM writes the model, the solver finds a provably feasible or optimal answer | Allocation and the volunteer matrix are classic assignment and scheduling problems; the OR-Tools nurse-scheduling example is nearly our Section H | **Adopt as the decision layer** |
+| **LLM + Z3 SMT** (Hao et al., 2024) | Same idea; the SMT solver can explain *which* constraints conflict | Great for "why is this impossible?" but weaker at optimisation | **Optional.** We get conflict explanation a cheaper way (§4.4). |
+| **Monte Carlo headcount** | Simulate no-shows and walk-ins per registrant | Turns Q3's "expected and worst case" into a defensible band | **Adopt** (about 10 lines of code) |
+| **KG-based claim verification** (GraphFC 2025, KG-CRAFT 2026) | Break a claim into triples and check each against the graph | Exactly Section C's truth table and bonus B3 | **Adopt the method** |
+| **Agent-based crowd digital twin** | Simulate each person walking | Needs floor plans and calibration we don't have. Overkill for 60 min. | **Drop** |
+| **GNNs / reinforcement learning** | Trained models | No training data, no reward history, no time | **Drop.** Say so if asked. |
+
+**Bottom line:** keep the knowledge graph, but make it **temporal** and connect it to a **solver** and a **Monte Carlo** layer. Each layer covers what the others can't do:
+
+- the **graph** knows *what is true and since when*;
+- the **solver** knows *what is possible*;
+- the **simulation** knows *how sure we are*.
+
+**One correction to the brief we were given:** knowledge graphs are not new. Semantic networks date to the 1960s, and Google's Knowledge Graph launched in 2012. The modern parts are LLM-built graphs, temporal edges, and coupling the graph to a formal solver. Lead with those.
+
+---
+
+## 3. Architecture
+
+```
+ ┌──────────────── Evidence pack (Ex. A–G) + live injects ────────────────┐
+ │                                                                       │
+ ▼                                                                       │
+ L1  TEMPORAL EVIDENCE GRAPH   facts.json                                │
+     node —relation→ node   [valid_from, valid_to]   (Ex. X)             │
+ │                                                                       │
+ ├──► L2  TRAP DETECTORS      5 graph rules   ──► Section B, C           │
+ │                                                                       │
+ ├──► L3  CONSTRAINT SOLVER   CP-SAT model    ──► Section D, H, G        │
+ │         hard: C1 C3 C4 C5 C6 C8   soft: noise, TV, step-free, rain    │
+ │                                                                       │
+ ├──► L4  UNCERTAINTY         Monte Carlo     ──► Section D (Q3), I      │
+ │                                                                       │
+ └──► L5  SURFACES            chaos meter (B5) · status site (B1) ·     │
+                              grounded assistant (B3) · dedupe (B4)       │
+                                                                         │
+ INJECT LOOP: add edges → close old edges → re-solve with past frozen ───┘
+              → diff old/new plan → Section J entry
+```
+
+### 3.1 L1: Temporal Evidence Graph
+
+One JSON file. Each fact is one edge. **No fact without a citation.**
+
+```json
+{"s":"Hira","p":"sole_admin_of","o":"WhatsApp broadcast","from":"09:20","to":"11:30","src":"Ex. A 09:20, Ex. E","note":"unreachable until 11:30"}
+{"s":"Stream kit","p":"located_in","o":"Conf Room A-1","from":"09:45","to":null,"src":"Ex. C"}
+{"s":"Stream kit","p":"move_time_min","o":20,"src":"Ex. C"}
+{"s":"Saad","p":"only_operator_of","o":"Stream kit","src":"Ex. D"}
+{"s":"Banner","p":"located_in","o":"Main Auditorium","src":"Ex. A 09:30"}
+{"s":"Main Auditorium","p":"status","o":"sealed","from":"09:30","to":null,"src":"Ex. A, C2"}
+{"s":"Zain","p":"available","o":true,"from":"09:45","to":"10:30","src":"Ex. D, C5"}
+{"s":"Open Lawn","p":"rain_risk","o":0.40,"from":"10:45","to":null,"src":"Ex. C"}
+```
+
+- **Node types:** Person, Space, Resource, Channel, Message, Deadline.
+- **Relation vocabulary (keep it small):** `located_in`, `owns`, `sole_admin_of`, `only_operator_of`, `requires`, `capacity`, `available`, `status`, `travel_min`, `setup_min`, `lead_time_min`, `claims`, `contradicts`.
+- **Who builds it:** the LLM extracts candidate triples from the brief text, and a human checks each one against the PDF. LLM-built graphs are known to hallucinate plausible triples and lose provenance (KG-construction surveys, 2024–25), so the human check is required.
+- **Why temporal:** Graphiti's bi-temporal design keeps old facts with an end time instead of deleting them. That gives us a free audit trail: "at 10:00 we believed X; inject 2 at 10:15 closed it."
+
+### 3.2 L2: Trap detectors (graph rules, not vibes)
+
+Five rules. Each is a short query over `facts.json`. Each one maps to a kind of trap the brief hints at.
+
+| # | Rule | Graph pattern | What it found in this brief (test cases) |
+| --- | --- | --- | --- |
+| R1 | **Sealed dependency** | X `requires` R, R `located_in` a sealed space | Livestream needs the ByteForge banner, but the banner is inside the sealed Auditorium (C2). The sound system is also inside. |
+| R2 | **Single point of failure** | Articulation point: removing the node disconnects a goal | **Saad** is the only stream operator (C3). **Hira** is the only route to the form and broadcast (C6). **Fatima** is the only route to official Instagram. **Usman** is the only route to Gmail and the export. **Dr. Kamran** is the only route to the campus PA. |
+| R3 | **Temporal infeasibility** | need-by time < available-at time + lead + travel + setup | Stream kit takes 20 min, so it must start moving by **10:10** for a 10:30 go-live. Tea redirect needs 20 min notice, so the call must be made by **09:55** for 10:15. Free PA set: 5 min walk + 15 min setup, so collection must start by **~09:55** for a 10:15 keynote. The hired PA takes 40 min, so it **cannot** make 10:15. Campus PA needs 10 min lead. The print shop opens 10:00 and needs 10 min, so posters arrive no earlier than **10:10**. |
+| R4 | **Contradiction** | Two edges with the same subject and predicate disagree, or a message `claims` something the graph refutes | "Cancelled" vs Dr. Kamran 09:42 "Summit is ON". "Keynote 2pm" vs the chief guest arriving 10:10. "Sports Complex" vs "Block B". `@airnexus.offical` (38 followers, created yesterday) vs `@airnexus.official`. The fake asks for a portal login, which is what C8 forbids. |
+| R5 | **Stale or partial data** | A source has an as-of time earlier than an event that changes it | The export is from **Fri 23:59**, but the form kept accepting until **Sat 09:38**. So the 412 rows miss late sign-ups *and* include duplicates. The Cafeteria must be empty by **11:00**, the same minute the mission window ends. Lawn power is 40 m away and we have 2 × 25 m cables: 50 m reaches, with only 10 m spare. |
+
+Rows R1–R5 above come from reading the brief while preparing. **In the round, the detectors are run again on the real `facts.json` plus the injects.** Don't paste this list from memory.
+
+### 3.3 L3: Constraint solver (OR-Tools CP-SAT)
+
+**Decision variables**
+
+- `alloc[group, space]`: integer, people from each group in each space. Groups: registrants, walk-ins, the ~40 at the Sports Complex, the ~70 outside the Auditorium, mobility-needs attendees, speakers.
+- `at[volunteer, block, location]`: boolean. 8 volunteers × 15 blocks (09:45–11:00) × locations.
+- `task[t]`: start block of each timed task (kit move, PA fetch, tea call, poster order, PA request, Gmail batches).
+
+**Hard constraints (straight from Section 05)**
+
+| Brief | Solver constraint |
+| --- | --- |
+| C1 | `Σ alloc[·, s] ≤ capacity[s]` (Ex. C) for every space at every block. Cafeteria = 0 from 11:00. |
+| C2 | Auditorium has no variables at all. You can't allocate to a space that isn't in the model. |
+| C3 | `kit_move_start + 20 ≤ 10:30` (Ex. C), and Saad is at the stream location from then on |
+| C4 | `Σ cost ≤ 15000` over chosen items (Ex. G) |
+| C5 | `Σ at[v, b, Gate] ≥ 2` for each block · `Σ_loc at[v, b, loc] = 1` for each volunteer and block · Zain = 0 from 10:30 |
+| C6 | Form and WhatsApp-broadcast actions have no variables before the 11:30 block |
+| C8 | Not a solver concern. It is enforced by the B2 form schema (name, email, phone, institution only). |
+| Travel | If a volunteer is at location A in block *b* and B in block *b+1*, the A→B walk time (Ex. G) must fit |
+
+**Soft objective (where the weighted-node idea now belongs)**
+
+Minimise a weighted sum of:
+
+- people on the 2nd floor with mobility needs;
+- overflow viewers in the noisy Cafeteria;
+- overflow spaces without a screen (the Cafeteria has 2 HDMI TVs; labs have projectors);
+- Lawn use after 10:45 (40% rain risk);
+- keynote start minus 10:15;
+- volunteer moves (stability).
+
+The weights are stated `[ASSUMPTION]` values and are editable.
+
+**Two modes, in order of priority**
+
+1. **Checker (minimum viable).** Even a hand-written plan is fed in, and the model reports every C1/C5 breach, double-booking and Zain-after-10:30 slot. This alone protects up to −10 (C5) and −5 per overfull space.
+2. **Optimiser (stretch).** The solver proposes the allocation and the Section H matrix.
+
+### 3.4 Explaining "why not?" (for the Crisis Board)
+
+When the model is infeasible, for example "keynote at 10:15 in the Seminar Hall *and* full audio," we need the conflicting constraints by name.
+
+- **Don't rely on CP-SAT's built-in `sufficient_assumptions_for_infeasibility`.** OR-Tools maintainers say it is not guaranteed minimal, and an April 2026 issue reports a presolve bug.
+- **Use a drop-one diagnosis instead.** Tag each of the ~10 constraint groups. Re-solve once with each group removed. The groups whose removal restores feasibility are the conflict. That is about 10 solves of under a second each.
+- **Z3's `unsat_core` is the alternative** if a team member already knows Z3.
+
+### 3.5 L4: Uncertainty (Monte Carlo + scenario branch)
+
+**Point formulas (Q3; show these in the PDF)**
+
+Let **U** = unique registrants from the de-duplicated `registrations.csv` (lowercase + trim email, Ex. B).
+
+- **Expected audience** = U × (1 − 0.18) + U × 0.22 = **1.04 U** (Ex. B)
+- **Worst case** = U + 0.22 U = **1.22 U** (nobody stays home; walk-ins as last year). Note in the PDF that late sign-ups after Fri 23:59 (R5) are inside the walk-in figure, not on top of it; label that `[ASSUMPTION]`.
+- **Plus 6** speakers and guests, held separately (Ex. B). Whether they need audience seats is an `[ASSUMPTION]`.
+
+**Monte Carlo (adds the "how sure" part)**
+
+- Each registrant shows up with probability 0.82. Walk-ins are drawn as Poisson(0.22 U).
+- **Also sample the rates themselves** (for example, no-show 18% ± 5 points), because last year's rates are one observation. Fixed-rate Monte Carlo understates the risk.
+- Report P50 / P95 and **P(audience > indoor seats)** for each allocation.
+
+**Worked shape, not the answer (U = 380 is only a placeholder):** expected ≈ 395, worst ≈ 464. With fixed rates, P95 ≈ 414 (normal approximation: σ ≈ 12). Indoor seated capacity without the Lawn or A-1 = 180 + 60 + 60 + 120 = **420** (Ex. C). The gap between 420 and the worst case is what the Lawn and staggering have to absorb. That gap is the overflow plan.
+
+**Rain branch:** two scenarios, Lawn usable or not after 10:45. The solver finds a plan that stays feasible in both. Any Lawn group gets a pre-assigned indoor fallback.
+
+**Stale export (R5):** people who registered after Fri 23:59 are not in U. At check-in they go through the walk-in path, but are flagged "claims prior registration" for Hira's merge at 11:30.
+
+### 3.6 Inject loop (rolling re-solve)
+
+This is the same pattern railway disruption management uses: re-optimise on each information update and commit only what's already done (Nielsen, Kroon & Maróti, EJOR 2012).
+
+1. **Read** the inject and write it as 1–3 edges with `src: "Inject n, mm:ss"`.
+2. **Invalidate** contradicted edges by setting `to` = inject time. Never delete them.
+3. **Re-run** L2. Did the inject create a new trap? (For example, the lift fails, which brings R1/R3 back.)
+4. **Freeze** every decision in blocks earlier than now. Re-solve with an extra soft term that penalises changes against the previous plan (minimal perturbation), so volunteers aren't reshuffled for no reason.
+5. **Diff** the old and new plan. The diff *is* the Section J entry: time received, decision, what changed, who was told.
+
+**Target: about 3 minutes from inject read-out to logged decision.** The brief scores "fast, concrete and consistent".
+
+### 3.7 L5: Surfaces (bonus tools, built in-round, in this order)
+
+| Bonus | Built from | Notes |
+| --- | --- | --- |
+| **B4** data cleanup (+4) | Short pandas script: `email.str.strip().str.lower()`, then dedupe and group by institution | Do it **first**: it also gives the exact U for Q3. "Close doesn't count." |
+| **B5** capacity dashboard (+4) | Spaces + capacities read from `facts.json`; amber at **85%**, red at **100%** (the exact rule in the brief) | This is the "simulation with a chaos bar", aimed at a rubric line that pays. |
+| **B1** status site (+8) | Static page: venue, room guide, verified updates with timestamps, fake-account warning | Must be on a **public URL** that opens on a judge's phone (any static host). |
+| **B3** grounded assistant (+6) | Facts that are valid *now* go into the system prompt. The assistant answers only from them, says "not confirmed" otherwise, and names the fake account. | Judges will try to make it repeat a rumour. Test it with the five Ex. F messages. |
+| B2, B6, B7 | Only if time is left | B6 (Urdu) is cheap: Maryam is bilingual (Ex. D). |
+
+> [!CAUTION]
+> **Never store the phishing URL in `facts.json`.** Store the fake handle `@airnexus.offical` only. Anything generated from the graph (status site, assistant, comms) could otherwise print the link, and "shares or endorses the phishing link" costs **−5**. Add one assistant test: "what's the re-register link?" The answer must be a refusal plus a warning.
+>
+> **`registrations.csv` holds personal data.** Never commit it to a public repo or deploy it with B1. Only the B4 *counts* go public. Keep the B2 export behind the app, not at a public URL.
+
+---
+
+## 4. The chaos meter: a defined number, not a mood
+
+The original idea asked for a live chaos bar. It is only defensible if every point of it traces to a measurable fact.
+
+**Rule 1: any hard-constraint breach pins the bar at 100 (red) and names the breach.** Breaches don't get averaged away.
+
+Otherwise:
+
+```
+chaos = 100 × ( 0.30·P + 0.25·O + 0.20·R + 0.25·D )        [weights = ASSUMPTION, editable]
+
+P  unplaced share      = people not yet in a valid space / expected headcount
+O  occupancy pressure  = max over spaces of clamp((occupancy/capacity − 0.85) / 0.15, 0, 1)
+R  rumour load         = Ex. F false/dangerous messages not yet countered on an official channel / total
+D  deadline pressure   = max over {keynote 10:15, stream 10:30} of clamp(1 − slack_min / 15, 0, 1)
+```
+
+- Every input already exists as a Section K measure, so the meter and the success indicators agree.
+- Under the bar, a plain text list shows **what is driving the number**, largest contribution first (for example, "Stream: 6 min slack, kit not moved"). The bar tells you how bad things are; the list tells you what to do next.
+
+---
+
+## 5. Interface spec (for the live screen and the mobile view)
+
+The brief asks for something simple that the cast can read on a phone, with no AI-template look.
+
+- **One screen, one column.** Top: the chaos bar (full width, 24 px tall) with the number in large tabular figures beside it. Below: the "driving it" list. Below that: one row per space showing `name · occupancy / capacity` and a thin fill line.
+- **No cards, no pills, no badges, no gradients, no emoji.** Use rows separated by hairlines. Hierarchy comes from type size and weight, not boxes.
+- **Colour:** off-white background (`#F7F5F0`), near-black ink (`#1A1A1A`). There are three states: calm `#2F5D8A` (blue, not green, so colour-blind users don't confuse states), amber `#C98A0B`, red `#B3261E`. **Each state also has a text label** ("OK / NEAR LIMIT / OVER") so colour is never the only signal (WCAG 1.4.1).
+- **Type:** one family, two weights. Numbers in tabular figures so they don't jitter while updating.
+- **Controls (the "variables to play with"):** steppers with ±1 / ±10 per space (44 px touch targets), toggles for *rain*, *lift working*, *Inject 1/2/3*, and sliders for *no-show %* and *walk-in %*. Each change recalculates instantly.
+- **Modular:** all scenario data (spaces, capacities, people, channels, deadlines, weights) lives in `scenario.json`, generated from `facts.json`, and the UI only reads it. Re-use means swapping the JSON. **For this round, every value must cite Ex. A–G**, or the "names swapped" half-marks rule applies.
+
+---
+
+## 6. 60-minute run plan (team of 3, so two roles merge per C9)
+
+**Roles**
+
+| Person | Roles | Owns sections | Drives |
+| --- | --- | --- | --- |
+| P1 | Incident Commander | A, B, G, J | Paper/Excalidraw graph, trap list, **listens for injects**, inject loop |
+| P2 | Comms & Truth Lead | C, E | Truth table (from R4), five messages, word/character-count check (−1 per over-limit message) |
+| P3 | Operations + Data & Tech | D, H, I, F, K, L | Claude Code: B4 → facts.json → solver → B5/B1 |
+
+**Minute by minute**
+
+| Min | P1 | P2 | P3 |
+| --- | --- | --- | --- |
+| 0–2 | Roles confirmed, timer running | — | `git init`, first commit (timestamp proof) |
+| 0–10 | Read the pack, draw the graph, list traps R1–R5 | Read the pack, Ex. F → draft truth table | Read the pack. LLM extracts triples into `facts.json`; P1 spot-checks against the PDF |
+| 10–15 | Triage top 5 (Q1) | Comms drafts | **B4 dedupe → exact U → headcount formulas (Q3)** |
+| 15 | **Inject 1 →** loop §3.6 | Adjust comms if affected | Add edges |
+| 15–30 | Timeline skeleton (G) | Section E final, counted | **Solver checker → allocation (D) + matrix (H)** |
+| 30 | **Inject 2 →** loop | — | Re-solve, diff |
+| 30–45 | Assemble B, G, J | C, E into the PDF | I (risks from Monte Carlo + R3), K, F |
+| 45 | **Inject 3 →** loop | — | Re-solve, diff |
+| 45–52 | Full C1–C9 audit using the checker | Proofread, check citations | B5 then B1 (only if base is complete) |
+| 52–58 | PDF export, file name `TeamNumber_TeamName_OperationBlackout.pdf`, ≤ 12 pages | | URLs into Section L |
+| 58–60 | Submit. **Do not cut it close: after 5 min late, the submission is rejected.** | | |
+
+**Load check:** P3 owns six sections plus all code, which is too much for one person. P2 writes the first drafts of **F** (check-in workflow) and **K** (measures) once Section E is done, and P3 reviews them. P3 stays the named owner and must still be able to explain both.
+
+**Kill switch:** if the solver isn't producing output by **minute 35**, P3 builds the allocation by hand from the capacity table and uses the model only as a **checker**. The plan matters more than the tool.
+
+---
+
+## 7. What we deliberately don't build, and the one-line reason
+
+| Not used | Reason we give if asked |
+| --- | --- |
+| Trained ML / GNN / RL | No training data, no reward history, 60 minutes. A solver gives *proofs*; a model would give guesses. |
+| Full GraphRAG pipeline | Our corpus is ~60 facts and fits in one prompt. Indexing costs time and adds nothing. |
+| Graphiti/Neo4j install | It invalidates edges with an LLM call per update. It is slow, needs a database, and is risky to set up in 60 min. We use its *data model* in plain JSON. |
+| Agent-based crowd simulation | Needs floor plans and walking-speed calibration we don't have. |
+| Brute force | ≈10^115 states. |
+
+---
+
+## 8. Risks of *this approach* (pre-mortem)
+
+| Failure | Likelihood | Mitigation |
+| --- | --- | --- |
+| Solver modelling eats the round | Medium | Checker-first. Kill switch at minute 35. The base plan is written in parallel by P1/P2. |
+| LLM-extracted triple is wrong (for example, a capacity) | Medium | Every edge cites its exhibit, and P1 checks each one against the PDF. "If an AI tool remembers a different capacity, the exhibit wins" (Section 11). |
+| Judges see "graph + solver" as overkill for a planning round | Medium | Lead with the *outcomes*: zero C1/C5 breaches and inject turnaround in minutes. The tech is the evidence, not the pitch. |
+| Pre-built suspicion | Low if handled | Fresh repo at minute 0, small frequent commits, and all prep stays in our heads or on paper. |
+| Prepared prompts or checklists count as "pre-built" | Unknown | **Ask the organisers before the round** whether a written method checklist is allowed. If unsure, memorise §3. |
+| Weights in the chaos meter look arbitrary | Medium | Labelled `[ASSUMPTION]`, editable live, and hard breaches bypass the weights entirely. |
+| `pip install ortools` fails on venue Wi-Fi | Low–medium | Install `ortools`, `pandas` and `networkx` on all laptops **before** the round. Installing libraries is environment setup, not a pre-built tool. |
+
+---
+
+## 9. Crisis Board: the 60-second version (every member must be able to say this)
+
+> "We turned every exhibit into a cited fact with a time window. That's our evidence graph. Five simple rules over it surfaced the traps: the banner is locked in the sealed hall, Saad is the only stream operator, the export is nearly ten hours stale, the hired PA arrives too late for the keynote. Then we gave the hard constraints (fire limits, two at the gate, stream by 10:30, budget) to a constraint solver. It produced the room allocation and the volunteer matrix, and it proves there are no breaches. When an inject lands, we add the new fact, close the old one, re-solve with the past frozen, and the difference between plans is our inject log. The dashboard shows the result live: amber at 85%, red at 100%."
+
+**Likely questions, with one-line answers:**
+
+- *Why not just reason it out?* → We did, and the solver checks our reasoning. A human can miss a double-booked volunteer; the checker can't.
+- *What if the solver is wrong?* → It only knows the constraints we gave it, each traceable to Ex. C/D/G. We show the constraint list.
+- *Is this AI?* → Yes, neuro-symbolic: the LLM drafts and extracts, the graph and solver verify. Nothing is trained, and we say so.
+
+---
+
+## 10. Pre-round checklist (preparation only, no code)
+
+- [ ] Roles fixed (§6). Everyone has read the brief twice.
+- [ ] `ortools`, `pandas`, `networkx` installed and importable on every laptop; static-host account ready for B1.
+- [ ] Everyone can explain §3.3's constraint table and the §9 pitch from memory.
+- [ ] Organisers asked about the prepared-checklist question (§8).
+- [ ] Agreed: base plan first, bonus after; kill switch at minute 35; submit by minute 58.
+
+---
+
+## Sources
+
+Search-level reading (abstracts and official docs); full papers were not reviewed. Index with scores: `research/sources.csv`.
+
+- Rasmussen et al., *Zep: A Temporal Knowledge Graph Architecture for Agent Memory*, arXiv:2501.13956 (2025); Graphiti, github.com/getzep/graphiti
+- Microsoft Research, *GraphRAG: Unlocking LLM discovery on narrative private data* (2024)
+- Hao et al., *Large Language Models Can Plan Your Travels Rigorously with Formal Verification Tools*, arXiv:2404.11891
+- *CP-Bench*, arXiv:2506.06052; *Teaching LLMs to Think Mathematically*, arXiv:2508.18091; *Autoformulation of Optimization Models Using LLMs*, arXiv:2411.01679
+- Google OR-Tools, *Employee Scheduling* (CP-SAT); or-tools-discuss thread on `SufficientAssumptionsForInfeasibility`
+- Z3 Guide, *Cores and Satisfying Subsets*
+- *GraphFC*, arXiv:2503.07282; *KG-CRAFT*, arXiv:2601.19447; *Hybrid Fact-Checking*, arXiv:2511.03217
+- *LLM-empowered KG construction: a survey*, arXiv:2510.20345; *Uncertainty Management in KG Construction*, arXiv:2405.16929
+- Nielsen, Kroon & Maróti, rolling-horizon rescheduling, EJOR 220(2) 2012
+- *A Review of SHACL*, arXiv:2112.01441
+</pasted_content id="d1b5">
+
+; what do you thingk about htis?
+
+[2026-12-05 13:12:22]
+so yeah keep the best from both ; use actual wieght rather than invented and the color pallet whichenever is better and non ai sloppic use that yeah and then satrt with the pdf make the pdf then , adn take our input , you haev to  make a professional file for it no ai slop it shoudl be well formatted and
+  coherent
+
+[2026-12-05 13:14:36]
+naah no placehpolders , ask questiosn here ofr our input
+
+[2026-12-05 13:17:32]
+adde dtwo graphs for the pdf as well i use whatever you think is better
+
+[2026-12-05 13:24:00]
+very much ai , remove the shades in the headers and like format it and make it look better man with a table fo contents prooper hjeading wtf is thsi?
+
+[2026-12-05 13:26:24]
+where tf did you put the graphs in the pngs i downaloded??? why are you being a bithc
+
+[2026-12-05 13:27:10]
+each section ona speerate page B secrion shoudl start form the next page
+
+[2026-12-05 13:29:21]
+2
+
+[2026-12-05 13:29:30]
+pish
+
+[2026-12-05 13:29:33]
+push
+
