@@ -34,3 +34,6 @@ shit/
 # Ignore build folders
 build/
 bin/
+
+# Private Huawei contest workspace
+/other/Huawei_ICPC_2/solution/
