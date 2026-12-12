@@ -77,6 +77,7 @@ void solve() {
         chmax(my, y);
     }
     
+    
     vector<vector<int>> dp(mx + 1, vector<int>(my + 1, 0));
 
     int ans = 0 ;
