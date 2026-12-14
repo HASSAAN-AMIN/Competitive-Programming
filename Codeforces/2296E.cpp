@@ -3,14 +3,14 @@
     In the name of Allah, the Most Gracious, the Most Merciful.
 */
 
-#include <iostream>
-#include <vector>
-#include <algorithm>
-#include <utility>
-#include <random>
-#include <chrono>
+// #include <iostream>
+// #include <vector>
+// #include <algorithm>
+// #include <utility>
+// #include <random>
+// #include <chrono>
 
-// #include <bits/stdc++.h>
+#include <bits/stdc++.h>
 
 using namespace std;
 
@@ -61,16 +61,54 @@ bool chmax(T &a, T b) {
 }
 
 void solve() {
-    int n;
-    cin >> n;
 
-    vector<int> arr(n);
+    string s;
+    string ans= "";
+    cin >> s;
 
-    for (int i = 0; i < n; i++) {
-        cin >> arr[i];
+    map<char, bool> mp;
+
+    for (char c : string("AEIOU"))
+        mp[c] = true;
+
+
+    int l = 0; 
+    int r = s.size()-1;
+
+
+    bool sus = false;
+
+    while (l <= r) {
+        
+        int a = sus ? r : l;
+        int b = sus ? l : r;
+
+        if (!mp[s[b]]) {
+            ans += s[b];
+            if(sus)
+                l++;
+            else
+                r--;
+        }
+        else if (mp[s[a]]) {
+            ans += s[a];
+            if(!sus)
+                l++;
+            else
+                r--;
+            sus = !sus;
+        }
+        else {
+            cout << -1 << '\n';
+            return;
+        }
     }
 
-    
+    reverse(all(ans));
+
+    cout << ans << '\n';
+
+
 }
 
 int main() {

@@ -64,15 +64,31 @@ void solve() {
     int n;
     cin >> n;
 
-    vector<int> arr(n);
+    set<string> ans;
+    map<string, string> ss;
 
     for (int i = 0; i < n; i++) {
-        cin >> arr[i];
+        string u;
+        int f;
+        cin >> u >> f;
+
+        for (int j = 0; j < f; j++) {
+            string k;
+            cin >> k;
+
+            if (ss.find(k) != ss.end()) {
+                if (ss[k] != u)
+                    ans.insert(k);
+            } else {
+                ss[k] = u;
+            }
+        }
     }
 
-    
+    cout << ans.size() << '\n';
+    for (auto u : ans)
+        cout << u << '\n';
 }
-
 int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
@@ -82,7 +98,7 @@ int main() {
 #endif
 
     int t = 1;
-    cin >> t;
+ //   cin >> t;
 
     while (t--) {
         solve();

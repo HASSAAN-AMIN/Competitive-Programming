@@ -59,32 +59,34 @@ bool chmax(T &a, T b) {
     a = b;
     return true;
 }
-
 void solve() {
     int n;
     cin >> n;
 
-    vector<int> arr(n);
+    string s, a, b;
+    cin >> s >> a >> b;
 
+    if (a == b) {
+        YES;
+        return;
+    }
+    ll ans =  0 ;
+    bool sus = false;
 
-    unordered_map<int , int> mp ;
     for (int i = 0; i < n; i++) {
-        cin >> arr[i];
-        mp[arr[i]]++;
+        ans += (a[i] - '0') ^ sus;
+        ans -= (b[i] - '0') ^ sus;
+
+        if (i < s.size() && s[i] == 'S')
+            sus = !sus;
     }
 
-    int ans = -1 ;
-    int mx= -1;
-    for( auto u : mp){
-        if(u.second > mx){
-            ans = u.first ;
-            mx = u.second ;
-        }
-    }
+    if (ans) 
+        NO;
+    else    
+        YES;
 
-    cout << ans << ' ' << mx << ' ' << mp.size()<< '\n' ;
 
-    
 }
 
 int main() {
@@ -96,7 +98,7 @@ int main() {
 #endif
 
     int t = 1;
-  //  cin >> t;
+    cin >> t;
 
     while (t--) {
         solve();
