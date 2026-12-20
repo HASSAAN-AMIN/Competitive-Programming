@@ -121,7 +121,7 @@ void solve() {
     // so will be
     // ...
     // gcd ez ? multiple of that
-    ll gg = __gcd(  n-1ll , m);
+    ll gg = __gcd(  n-1 , m);
 
     ll sum = accumulate( all(arr) , 0ll) ;
     ll best  =  n*(m-1ll);
