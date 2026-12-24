@@ -61,17 +61,33 @@ bool chmax(T &a, T b) {
 }
 
 void solve() {
+
     int n;
     cin >> n;
 
-    vector<int> arr(n);
+    int ans = 0;
 
+    vector<int> arr(n);
     for (int i = 0; i < n; i++) {
         cin >> arr[i];
     }
-    
 
+    int cnt = 0; 
+    int smol = n + 1;
+
+    for (int i = 0; i < n; i++) {
     
+        cnt++;
+    
+        smol = min(smol, arr[i]);
+        if (cnt >= smol) {
+            ans++;
+            cnt = 0;
+            smol = n + 1;
+        }
+    }
+
+    cout << ans << '\n';
 }
 
 int main() {
