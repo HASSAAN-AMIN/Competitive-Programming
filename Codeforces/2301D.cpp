@@ -70,6 +70,7 @@ void solve() {
         cin >> arr[i];
     }
     vector<ll> brr(m);
+    
     for (int i = 0; i < m; i++) {
         cin >> brr[i];
     }
